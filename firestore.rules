@@ -1,0 +1,295 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'janarthanan520m@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'phone', 'address', 'city', 'postalCode', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role in ['customer', 'artisan', 'admin']
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 20))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 240))
+        && (!('city' in data) || (data.city is string && data.city.size() <= 80))
+        && (!('postalCode' in data) || (data.postalCode is string && data.postalCode.size() <= 20))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    function isValidArtisan(data) {
+      return data.keys().hasAll(['id', 'ownerUid', 'studioName', 'artisanName', 'village', 'district', 'state', 'craftSpecialty', 'bio', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerUid', 'studioName', 'artisanName', 'village', 'district', 'state', 'craftSpecialty', 'bio', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && data.studioName is string && data.studioName.size() >= 2 && data.studioName.size() <= 100
+        && data.artisanName is string && data.artisanName.size() >= 2 && data.artisanName.size() <= 80
+        && data.village is string && data.village.size() >= 2 && data.village.size() <= 80
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 80
+        && data.state is string && data.state.size() >= 2 && data.state.size() <= 80
+        && data.craftSpecialty in ['Pottery', 'Basketry', 'Handloom', 'Metalcraft', 'Woodcraft', 'Stone & Fiber']
+        && data.bio is string && data.bio.size() >= 10 && data.bio.size() <= 600
+        && data.status in ['active', 'suspended']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['id', 'artisanId', 'artisanName', 'studioName', 'originVillage', 'title', 'category', 'price', 'stock', 'materials', 'description', 'imageUrl', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'artisanId', 'artisanName', 'studioName', 'originVillage', 'title', 'category', 'price', 'originalPrice', 'discountPrice', 'stock', 'materials', 'dimensions', 'description', 'imageUrl', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.artisanId)
+        && data.artisanName is string && data.artisanName.size() >= 2 && data.artisanName.size() <= 80
+        && data.studioName is string && data.studioName.size() >= 2 && data.studioName.size() <= 100
+        && data.originVillage is string && data.originVillage.size() >= 2 && data.originVillage.size() <= 120
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.category in ['Pottery', 'Basketry', 'Handloom', 'Metalcraft', 'Woodcraft', 'Stone & Fiber']
+        && data.price is number && data.price > 0 && data.price <= 499
+        && (!('originalPrice' in data) || (data.originalPrice is number && data.originalPrice > 0 && data.originalPrice <= 1000000))
+        && (!('discountPrice' in data) || data.discountPrice == null || (data.discountPrice is number && data.discountPrice > 0 && data.discountPrice <= 499))
+        && data.stock is int && data.stock >= 0 && data.stock <= 10000
+        && data.materials is string && data.materials.size() >= 2 && data.materials.size() <= 120
+        && (!('dimensions' in data) || (data.dimensions is string && data.dimensions.size() <= 80))
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 1000
+        && data.imageUrl is string && data.imageUrl.size() <= 1000
+        && data.status in ['available', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['id', 'customerId', 'customerName', 'customerEmail', 'phone', 'address', 'city', 'postalCode', 'paymentMethod', 'items', 'artisanIds', 'totalAmount', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'customerId', 'customerName', 'customerEmail', 'phone', 'address', 'city', 'postalCode', 'paymentMethod', 'items', 'artisanIds', 'totalAmount', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
+        && data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 160
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 20
+        && data.address is string && data.address.size() >= 5 && data.address.size() <= 240
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+        && data.postalCode is string && data.postalCode.size() >= 4 && data.postalCode.size() <= 20
+        && data.paymentMethod in ['cod', 'upi']
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 20
+        && data.items[0] is map
+        && data.artisanIds is list && data.artisanIds.size() >= 1 && data.artisanIds.size() <= 20
+        && data.artisanIds[0] is string
+        && data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 10000000
+        && data.status in ['placed', 'confirmed', 'shipped', 'delivered', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isVerifiedUser()
+        && isValidUser(incoming())
+        && incoming().uid == userId
+        && (incoming().role == 'customer' || isAdmin())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'address', 'city', 'postalCode', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId)
+        && isAdmin()
+        && isValidAdmin(incoming())
+        && incoming().uid == adminId
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    match /artisans/{artisanId} {
+      allow get: if isValidId(artisanId);
+      allow list: if true;
+      allow create: if isValidId(artisanId)
+        && isVerifiedUser()
+        && isValidArtisan(incoming())
+        && incoming().id == artisanId
+        && (
+          isAdmin() ||
+          (artisanId == request.auth.uid && incoming().ownerUid == request.auth.uid && incoming().status == 'active')
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(artisanId)
+        && isVerifiedUser()
+        && isValidArtisan(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['studioName', 'artisanName', 'village', 'district', 'state', 'craftSpecialty', 'bio', 'status', 'updatedAt'])) ||
+          (
+            existing().ownerUid == request.auth.uid
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['studioName', 'artisanName', 'village', 'district', 'state', 'craftSpecialty', 'bio', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(artisanId) && isAdmin();
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isValidId(productId)
+        && isVerifiedUser()
+        && isValidProduct(incoming())
+        && incoming().id == productId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().artisanId == request.auth.uid
+            && exists(/databases/$(database)/documents/artisans/$(request.auth.uid))
+            && get(/databases/$(database)/documents/artisans/$(request.auth.uid)).data.status == 'active'
+          )
+        );
+      allow update: if isValidId(productId)
+        && isVerifiedUser()
+        && isValidProduct(incoming())
+        && incoming().id == existing().id
+        && incoming().artisanId == existing().artisanId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            (isAdmin() || existing().artisanId == request.auth.uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['artisanName', 'studioName', 'originVillage', 'title', 'category', 'price', 'originalPrice', 'discountPrice', 'stock', 'materials', 'dimensions', 'description', 'imageUrl', 'status', 'updatedAt'])
+          ) ||
+          (
+            existing().status == 'available'
+            && incoming().stock < existing().stock
+            && incoming().stock >= 0
+            && incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(productId)
+        && isVerifiedUser()
+        && (isAdmin() || existing().artisanId == request.auth.uid);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId)
+        && isSignedIn()
+        && (
+          isAdmin() ||
+          existing().customerId == request.auth.uid ||
+          request.auth.uid in existing().artisanIds
+        );
+      allow list: if isSignedIn()
+        && (
+          isAdmin() ||
+          resource.data.customerId == request.auth.uid ||
+          request.auth.uid in resource.data.artisanIds
+        );
+      allow create: if isValidId(orderId)
+        && isVerifiedUser()
+        && isValidOrder(incoming())
+        && incoming().id == orderId
+        && incoming().customerId == request.auth.uid
+        && incoming().status == 'placed'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId)
+        && isVerifiedUser()
+        && isValidOrder(incoming())
+        && incoming().id == existing().id
+        && incoming().customerId == existing().customerId
+        && incoming().items == existing().items
+        && incoming().artisanIds == existing().artisanIds
+        && incoming().totalAmount == existing().totalAmount
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          (
+            request.auth.uid in existing().artisanIds
+            && !(existing().status in ['delivered', 'cancelled'])
+            && incoming().status in ['confirmed', 'shipped', 'delivered', 'cancelled']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          (
+            existing().customerId == request.auth.uid
+            && existing().status == 'placed'
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+  }
+}

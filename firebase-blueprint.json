@@ -1,0 +1,331 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered user account profile including customer shipping defaults and role.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer", "artisan", "admin"]
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "postalCode": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Explicit administrator privilege registry.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "ArtisanStudio": {
+      "title": "ArtisanStudio",
+      "description": "Public rural artisan workshop and heritage profile (no PII).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studioName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "artisanName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "village": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "district": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "state": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "craftSpecialty": {
+          "type": "string",
+          "enum": ["Pottery", "Basketry", "Handloom", "Metalcraft", "Woodcraft", "Stone & Fiber"]
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "studioName", "artisanName", "village", "district", "state", "craftSpecialty", "bio", "status", "createdAt", "updatedAt"]
+    },
+    "HandicraftProduct": {
+      "title": "HandicraftProduct",
+      "description": "Handicraft item listed by a registered rural artisan.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "artisanId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "artisanName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "studioName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "originVillage": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Pottery", "Basketry", "Handloom", "Metalcraft", "Woodcraft", "Stone & Fiber"]
+        },
+        "price": {
+          "type": "number",
+          "description": "Effective selling price in INR, strictly below 500 (max 499)."
+        },
+        "originalPrice": {
+          "type": "number",
+          "description": "Original regular price in INR before discount."
+        },
+        "discountPrice": {
+          "type": "number",
+          "description": "Optional discounted selling price in INR, strictly below 500 (max 499)."
+        },
+        "stock": {
+          "type": "integer"
+        },
+        "materials": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "dimensions": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "artisanId", "artisanName", "studioName", "originVillage", "title", "category", "price", "stock", "materials", "description", "imageUrl", "status", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer handicraft order with bounded line items and delivery details.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "customerEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 20
+        },
+        "address": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 240
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "postalCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cod", "upi"]
+        },
+        "items": {
+          "type": "array"
+        },
+        "artisanIds": {
+          "type": "array"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["placed", "confirmed", "shipped", "delivered", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "customerId", "customerName", "customerEmail", "phone", "address", "city", "postalCode", "paymentMethod", "items", "artisanIds", "totalAmount", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and shipping defaults."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Explicit admin registry."
+    },
+    "/artisans/{artisanId}": {
+      "schema": { "$ref": "#/entities/ArtisanStudio" },
+      "description": "Public rural artisan workshop profiles."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/HandicraftProduct" },
+      "description": "Public handicraft marketplace catalog."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders isolated to buyer, involved artisans, and admins."
+    }
+  }
+}

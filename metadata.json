@@ -1,0 +1,6 @@
+{
+  "name": "Karigar Collective — Rural Handicraft Sales Portal",
+  "description": "Direct-to-buyer online marketplace connecting rural Indian artisans with customers, featuring product discovery, cart checkout, artisan inventory management, and an administrative console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
